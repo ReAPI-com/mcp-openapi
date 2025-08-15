@@ -1,4 +1,5 @@
 # @reapi/mcp-openapi
+[![Trust Score](https://archestra.ai/mcp-catalog/api/badge/quality/ReAPI-com/mcp-openapi)](https://archestra.ai/mcp-catalog/reapi-com__mcp-openapi)
 
 A Model Context Protocol (MCP) server that loads and serves multiple OpenAPI specifications to enable LLM-powered IDE integrations. This server acts as a bridge between your OpenAPI specifications and LLM-powered development tools like Cursor and other code editors.
 
