@@ -1,0 +1,131 @@
+openapi: 3.0.0
+info:
+  title: Xquik API
+  version: '1.0'
+  description: Public X data API fixture with API-key and OAuth bearer security.
+  x-spec-id: xquik
+
+servers:
+  - url: https://xquik.com
+
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+    oauthBearer:
+      type: http
+      scheme: bearer
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: invalid_input
+        message:
+          type: string
+
+    TweetAuthor:
+      type: object
+      required:
+        - id
+        - username
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        name:
+          type: string
+        verified:
+          type: boolean
+
+    Tweet:
+      type: object
+      required:
+        - id
+        - text
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        likeCount:
+          type: integer
+        retweetCount:
+          type: integer
+        replyCount:
+          type: integer
+        author:
+          $ref: '#/components/schemas/TweetAuthor'
+
+    PaginatedTweets:
+      type: object
+      required:
+        - tweets
+        - has_next_page
+      properties:
+        tweets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tweet'
+        has_next_page:
+          type: boolean
+        next_cursor:
+          type: string
+
+paths:
+  /api/v1/x/tweets/search:
+    get:
+      summary: Search tweets
+      operationId: searchTweets
+      tags:
+        - Tweets
+      security:
+        - apiKey: []
+        - oauthBearer: []
+        - {}
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query, Tweet ID, X status URL, or account date window.
+        - name: queryType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - Latest
+              - Top
+            default: Latest
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTweets'
+        '400':
+          description: Missing query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
