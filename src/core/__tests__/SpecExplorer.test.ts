@@ -68,6 +68,18 @@ describe('FileSystemSpecService - Explorer', () => {
       expect(result?.uri).toBe('apis://task-management/schemas/Task');
     });
 
+    it('should find Tweet schema in xquik spec', async () => {
+      // Act
+      const result = await service.findSchemaByName('xquik', 'Tweet');
+
+      // Assert
+      expect(result).toBeDefined();
+      expect(result?.name).toBe('Tweet');
+      expect(result?.schema.properties?.author).toBeDefined();
+      expect(result?.schema.properties?.text).toBeDefined();
+      expect(result?.uri).toBe('apis://xquik/schemas/Tweet');
+    });
+
     it('should return null for non-existent schema', async () => {
       // Act
       const result = await service.findSchemaByName('petstore', 'NonExistentSchema');
@@ -110,6 +122,23 @@ describe('FileSystemSpecService - Explorer', () => {
       expect(result?.uri).toBe('apis://task-management/operations/createTask');
     });
 
+    it('should find searchTweets operation in xquik spec', async () => {
+      // Act
+      const result = await service.findOperationById('xquik', 'searchTweets');
+
+      // Assert
+      expect(result).toBeDefined();
+      expect(result?.path).toBe('/api/v1/x/tweets/search');
+      expect(result?.method).toBe('get');
+      expect(result?.operation.operationId).toBe('searchTweets');
+      expect(result?.operation.security).toEqual([
+        { apiKey: [] },
+        { oauthBearer: [] },
+        {},
+      ]);
+      expect(result?.uri).toBe('apis://xquik/operations/searchTweets');
+    });
+
     it('should return null for non-existent operation', async () => {
       // Act
       const result = await service.findOperationById('petstore', 'nonExistentOperation');
@@ -140,6 +169,17 @@ describe('FileSystemSpecService - Explorer', () => {
       expect(result?.operation.operationId).toBe('updateTaskStatus');
       expect(result?.method).toBe('put');
       expect(result?.path).toBe('/tasks/{taskId}/status');
+    });
+
+    it('should find operation by path and method in xquik spec', async () => {
+      // Act
+      const result = await service.findOperationByPathAndMethod('xquik', '/api/v1/x/tweets/search', 'get');
+
+      // Assert
+      expect(result).toBeDefined();
+      expect(result?.operation.operationId).toBe('searchTweets');
+      expect(result?.method).toBe('get');
+      expect(result?.path).toBe('/api/v1/x/tweets/search');
     });
 
     it('should return null for non-existent path', async () => {
@@ -177,6 +217,16 @@ describe('FileSystemSpecService - Explorer', () => {
       // Assert
       expect(results.length).toBe(1);
       expect(results[0].operation.operationId).toBe('createPet');
+    });
+
+    it('should find Xquik tweet operations in a specific spec', async () => {
+      // Act
+      const results = await service.searchOperations('tweets', 'xquik');
+
+      // Assert
+      expect(results.length).toBe(1);
+      expect(results[0].operation.operationId).toBe('searchTweets');
+      expect(results[0].uri).toBe('apis://xquik/operations/searchTweets');
     });
 
     it('should return empty array when no matches found', async () => {

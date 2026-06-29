@@ -27,71 +27,78 @@ describe('DefaultSpecScanner', () => {
 
   describe('scan', () => {
     it('should scan all OpenAPI specifications in the test/data directory', async () => {
-      // First, get all JSON and YAML files from the directory
-      const allFiles = await fs.readdir(testDataPath);
-      
-      // Verify test files exist
-      const invalidFiles = ['invalid.txt', 'invalid.yaml'];
-      for (const invalidFile of invalidFiles) {
-        expect(allFiles).toContain(invalidFile);
-      }
+      const invalidYamlPath = path.join(testDataPath, 'invalid.yaml');
+      await fs.writeFile(invalidYamlPath, 'invalid: yaml: content');
 
-      // Scan the directory using SpecScanner
-      const results: SpecScanResult[] = [];
-      for await (const result of specScanner.scan(testDataPath)) {
-        results.push(result);
-      }
+      try {
+        // First, get all JSON and YAML files from the directory
+        const allFiles = await fs.readdir(testDataPath);
 
-      // Verify .txt files are not in results (invalid file type)
-      const txtResult = results.find(r => r.filename === 'invalid.txt');
-      expect(txtResult, 'Text files should not be processed').toBeUndefined();
+        // Verify test files exist
+        const invalidFiles = ['invalid.txt', 'invalid.yaml'];
+        for (const invalidFile of invalidFiles) {
+          expect(allFiles).toContain(invalidFile);
+        }
 
-      // Invalid YAML should be in results but with error and not processed
-      const invalidYamlResult = results.find(r => r.filename === 'invalid.yaml');
-      expect(invalidYamlResult).toBeDefined();
-      expect(invalidYamlResult?.error).toBeDefined();
-      expect(invalidYamlResult?.spec).toEqual({});
-      
-      // Get valid results (those without errors)
-      const validResults = results.filter(r => !r.error);
+        // Scan the directory using SpecScanner
+        const results: SpecScanResult[] = [];
+        for await (const result of specScanner.scan(testDataPath)) {
+          results.push(result);
+        }
 
-      // Find and verify the petstore spec (with x-spec-id)
-      const petstoreSpec = validResults.find(r => r.filename === 'petstore-swagger2.json');
-      expect(petstoreSpec).toBeDefined();
-      expect(petstoreSpec?.specId).toBe('petstore-swagger2');
-      
-      // Verify Swagger 2.0 was converted to OpenAPI 3.0
-      const convertedSpec = petstoreSpec?.spec;
-      expect(convertedSpec).toHaveProperty('openapi', '3.0.0');
-      expect(convertedSpec).not.toHaveProperty('swagger');
-      expect(convertedSpec).not.toHaveProperty('definitions');
-      expect(convertedSpec).toHaveProperty('components.schemas.Pet');
-      
-      // Verify the converted spec structure
-      expect(convertedSpec?.paths?.['/pets']?.get).toMatchObject({
-        operationId: 'findPets',
-        responses: {
-          '200': {
-            description: 'A list of pets.',
-            content: expect.any(Object)
+        // Verify .txt files are not in results (invalid file type)
+        const txtResult = results.find(r => r.filename === 'invalid.txt');
+        expect(txtResult, 'Text files should not be processed').toBeUndefined();
+
+        // Invalid YAML should be in results but with error and not processed
+        const invalidYamlResult = results.find(r => r.filename === 'invalid.yaml');
+        expect(invalidYamlResult).toBeDefined();
+        expect(invalidYamlResult?.error).toBeDefined();
+        expect(invalidYamlResult?.spec).toEqual({});
+
+        // Get valid results (those without errors)
+        const validResults = results.filter(r => !r.error);
+
+        // Find and verify the petstore spec (with x-spec-id)
+        const petstoreSpec = validResults.find(r => r.filename === 'petstore-swagger2.json');
+        expect(petstoreSpec).toBeDefined();
+        expect(petstoreSpec?.specId).toBe('petstore-swagger2');
+
+        // Verify Swagger 2.0 was converted to OpenAPI 3.0
+        const convertedSpec = petstoreSpec?.spec;
+        expect(convertedSpec).toHaveProperty('openapi', '3.0.0');
+        expect(convertedSpec).not.toHaveProperty('swagger');
+        expect(convertedSpec).not.toHaveProperty('definitions');
+        expect(convertedSpec).toHaveProperty('components.schemas.Pet');
+
+        // Verify the converted spec structure
+        expect(convertedSpec?.paths?.['/pets']?.get).toMatchObject({
+          operationId: 'findPets',
+          responses: {
+            '200': {
+              description: 'A list of pets.',
+              content: expect.any(Object)
+            }
+          }
+        });
+
+        // Find and verify the basic API spec (without x-spec-id)
+        const basicSpec = validResults.find(r => r.filename === 'basic-api.json');
+        expect(basicSpec).toBeDefined();
+        expect(basicSpec?.specId).toBe('basic-api.json'); // Should use filename as fallback
+
+        // Verify only valid specs were processed
+        expect(mockSpecProcessor.process).toHaveBeenCalledTimes(validResults.length);
+
+        // Verify processor was not called for invalid specs
+        for (const result of results) {
+          if (result.error) {
+            expect(mockSpecProcessor.process).not.toHaveBeenCalledWith(result.spec);
           }
         }
-      });
-      
-      // Find and verify the basic API spec (without x-spec-id)
-      const basicSpec = validResults.find(r => r.filename === 'basic-api.json');
-      expect(basicSpec).toBeDefined();
-      expect(basicSpec?.specId).toBe('basic-api.json'); // Should use filename as fallback
-      
-      // Verify only valid specs were processed
-      expect(mockSpecProcessor.process).toHaveBeenCalledTimes(validResults.length);
-      
-      // Verify processor was not called for invalid specs
-      for (const result of results) {
-        if (result.error) {
-          expect(mockSpecProcessor.process).not.toHaveBeenCalledWith(result.spec);
-        }
+      } finally {
+        await fs.rm(invalidYamlPath, { force: true });
       }
     });
   });
-}); 
+});
